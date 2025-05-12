@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 255, 255, 255;
+  --background-start-rgb: 0, 0, 0;
+  --background-end-rgb: 0, 0, 0;
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(var(--background-end-rgb))
+    )
+    rgb(var(--background-start-rgb));
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+@layer components {
+  .star {
+    @apply absolute bg-white rounded-full animate-twinkle;
+  }
+  
+  .planet {
+    @apply absolute rounded-full flex items-center justify-center text-sm font-bold transition-transform duration-300 hover:scale-110 hover:cursor-pointer;
+  }
+  
+  .planet-label {
+    @apply absolute text-yellow-300 text-xs whitespace-nowrap;
+  }
+} 
