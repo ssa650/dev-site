@@ -35,7 +35,7 @@ export default function AboutMePage() {
           
           <div className="space-y-6 text-lg leading-relaxed">
             <p>
-              I am a 2nd year Computer Science major at Simon Fraser University, currently living in Vancouver, Canada. Having been using computers since I was 4 years old, technology has been a lifelong companion. I have a deep passion for technology and innovation.
+              I am a 2nd year Computer Science major at The University of British Columbia, currently living in Vancouver, Canada. Having been using computers since I was 4 years old, technology has been a lifelong companion. I have a deep passion for technology and innovation.
             </p>
             
             <p>
