@@ -35,7 +35,7 @@ export default function MyEducationPage() {
           
           <div className="space-y-6 text-lg leading-relaxed">
             <p>
-              I'm currently in my second year of Computer Science at The University of British Columbia. However, I believe many of the most valuable skills I possess today are ones I've taught myself.
+              I'm currently in my second year of Computer Science at Simon Fraser University. However, I believe many of the most valuable skills I possess today are ones I've taught myself.
             </p>
             
             <p>
