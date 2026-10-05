@@ -47,6 +47,10 @@ export default function VloomPage() {
               A Python data recorder for Polymarket’s Bitcoin Up/Down five-minute markets. It captures order books, trades and per-second market snapshots through WebSocket ingestion, storing the data in SQLite for analysis and ML research. The recorder captures data; it does not execute trades.
             </p>
 
+            <p>
+              <a href="https://github.com/ssa650/polymarket-btc-bot" target="_blank" rel="noopener noreferrer" className="text-blue-400 underline hover:text-blue-300">View Polymarket bot on GitHub<span className="sr-only"> (opens in a new tab)</span></a>
+            </p>
+
             <h2 className="text-2xl font-semibold mt-8 mb-4 text-blue-400">GÖZ</h2>
             <p>
               An adaptive video experiment where your gaze can change the prompt for the next generated scene. Calibrated webcam gaze feeds local attention rules that adapt the next video request. Completed videos can stream while the local download continues. EEG integration is experimental; it is not a verified measure of preference.
