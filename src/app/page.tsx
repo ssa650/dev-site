@@ -3,11 +3,13 @@
 import StarFieldBackground from '@/components/StarFieldBackground';
 import Logo from '@/components/Logo';
 import SolarSystem from '@/components/SolarSystem';
+import SocialLinks from '@/components/SocialLinks';
 
 export default function HomePage() {
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-black">
       <StarFieldBackground />
+      <SocialLinks />
       
       {/* Logo at the top - moved higher up */}
       <div className="absolute top-2 w-full flex justify-center z-20">

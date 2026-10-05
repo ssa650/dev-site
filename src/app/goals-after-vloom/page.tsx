@@ -31,19 +31,19 @@ export default function GoalsAfterVloomPage() {
             </Link>
           </div>
           
-          <h1 className="text-4xl font-bold mb-8 text-center">After Vloom</h1>
+          <h1 className="text-4xl font-bold mb-8 text-center">What&apos;s next for me</h1>
           
           <div className="space-y-6 text-lg leading-relaxed">
             <p>
-              After building Vloom, I've become completely obsessed with the platform and its potential. All I want to do is grow Vloom further. We're so early in our journey that we're still discovering what's possible in this relatively untapped niche.
+              Building Vloom made me excited about what software can do for learning. Making studying more efficient and accessible is still something I care about.
             </p>
-            
+
             <p>
-              My dream is to transform education as we know it through Vloom. I'm passionate about making learning and studying more efficient and accessible to everyone. The possibilities feel limitless.
+              I don’t know exactly what comes next. What I do know is that I want to keep building and creating practical solutions, for myself and for the people around me.
             </p>
-            
+
             <p>
-              While I don't know exactly what lies beyond Vloom, I'm certain that I'll continue building and creating. My mission remains the same: to keep developing innovative solutions that have the potential to change the world.
+              For now, my projects are a place to explore that curiosity and learn by doing.
             </p>
           </div>
           

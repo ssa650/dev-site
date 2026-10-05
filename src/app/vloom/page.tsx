@@ -31,38 +31,28 @@ export default function VloomPage() {
             </Link>
           </div>
           
-          <h1 className="text-4xl font-bold mb-8 text-center">Vloom</h1>
+          <h1 className="text-4xl font-bold mb-8 text-center">Projects</h1>
           
           <div className="space-y-6 text-lg leading-relaxed">
+            <h2 className="text-2xl font-semibold mt-8 mb-4 text-blue-400">Vloom</h2>
             <p>
-              I started Vloom with two close friends in September 2024. We launched our first product on the App Store in early October of the same year and are now very close to launching our web app.
+              I co-founded Vloom with two friends, starting with an AI tutor and growing it into a web platform for studying. Notes, flashcards, quizzes and lecture tools bring learning material into one place, with AI help for working through difficult concepts.
             </p>
-            
-            <h2 className="text-2xl font-semibold mt-8 mb-4 text-blue-400">The Origin Story</h2>
             <p>
-              Vloom was born from a personal frustration. I noticed myself and most of my peers using applications like ChatGPT to help understand challenging homework questions. However, these tools often provided overly lengthy answers, and every time you took a photo of your problem and sent it to ChatGPT, it would save to your camera roll—a constant annoyance.
+              <a href="https://vloom.ai" target="_blank" rel="noopener noreferrer" className="text-blue-400 underline hover:text-blue-300">Visit Vloom<span className="sr-only"> (opens in a new tab)</span></a>
             </p>
-            
+
+            <h2 className="text-2xl font-semibold mt-8 mb-4 text-blue-400">Polymarket bot</h2>
             <p>
-              We created Vloom as an app that feels like you're using Snapchat but you're actually connecting with an AI tutor. Students loved it immediately. Our problem was solved, and everyone else's too. Within our first day of launch, 100 people downloaded the app without any marketing—this was just an app we made for ourselves and close friends.
+              A Python data recorder for Polymarket’s Bitcoin Up/Down five-minute markets. It captures order books, trades and per-second market snapshots through WebSocket ingestion, storing the data in SQLite for analysis and ML research. The recorder captures data; it does not execute trades.
             </p>
-            
-            <h2 className="text-2xl font-semibold mt-8 mb-4 text-blue-400">Evolution to Web Platform</h2>
+
+            <h2 className="text-2xl font-semibold mt-8 mb-4 text-blue-400">GÖZ</h2>
             <p>
-              After reaching 500 users, we decided to tackle another significant problem our team experienced with studying applications like Quizlet. My team, myself, and basically all of my friends find Quizlet frustrating—it's expensive, hasn't meaningfully changed since 2019, and is essentially just digital flashcards. The learning and quiz sessions leave much to be desired, yet you have to pay $10 a month to use them.
+              An adaptive video experiment where your gaze can change the prompt for the next generated scene. Calibrated webcam gaze feeds local attention rules that adapt the next video request. Completed videos can stream while the local download continues. EEG integration is experimental; it is not a verified measure of preference.
             </p>
-            
             <p>
-              This led us to develop the Vloom web app. Our vision is to allow students to upload anything they need to study—JPGs, PDFs, YouTube videos, etc.—and instantly transform that content into a comprehensive learning set.
-            </p>
-            
-            <h2 className="text-2xl font-semibold mt-8 mb-4 text-blue-400">Key Features</h2>
-            <p>
-              Our learning mode leverages AI, so when you don't understand a question, you can have AI explain it better and help you grasp the concept. Users can also access all learning sets created by students from their school.
-            </p>
-            
-            <p>
-              We're currently building an algorithm that connects students with relevant content. The idea is that if we're both in the same class and I start creating a learning set, you'll be recommended that set which you can either improve upon or simply use for studying.
+              <a href="https://github.com/ssa650/goz" target="_blank" rel="noopener noreferrer" className="text-blue-400 underline hover:text-blue-300">View GÖZ on GitHub<span className="sr-only"> (opens in a new tab)</span></a>
             </p>
           </div>
           

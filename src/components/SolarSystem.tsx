@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 interface Planet {
   name: string;
+  label?: string;
   image: string;
   baseSize: number;
   baseOrbitRadius: number;
@@ -73,6 +74,7 @@ export default function SolarSystem() {
     },
     {
       name: 'vloom',
+      label: 'projects',
       image: '/images/planets/saturn-planet-on-transparent-background-png-1085033215.png',
       baseSize: 26,
       baseOrbitRadius: 205,
@@ -82,6 +84,7 @@ export default function SolarSystem() {
     },
     {
       name: 'after vloom',
+      label: "what's next for me",
       image: '/images/planets/uranus-planet-isolated-on-transparent-background-free-png-1297739020.png',
       baseSize: 20,
       baseOrbitRadius: 235,
@@ -257,14 +260,14 @@ export default function SolarSystem() {
         >
           <Image
             src={planet.image}
-            alt={planet.name}
+            alt={planet.label || planet.name}
             width={Math.max(10, Math.round(scaledSize))}
             height={Math.max(10, Math.round(scaledSize))}
             className="object-contain"
             priority
           />
           <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-1 text-[10px] text-yellow-300 whitespace-nowrap group-hover:text-yellow-200">
-            {planet.name}
+            {planet.label || planet.name}
           </div>
         </div>
       </div>
