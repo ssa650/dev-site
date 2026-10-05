@@ -31,44 +31,32 @@ export default function MyProjectsPage() {
             </Link>
           </div>
           
-          <h1 className="text-4xl font-bold mb-8 text-center">My Projects</h1>
+          <h1 className="text-4xl font-bold mb-8 text-center">Vloom</h1>
           
           <div className="space-y-8 text-lg leading-relaxed">
             <div>
-              <h2 className="text-2xl font-semibold mb-4 text-blue-400">Vloom</h2>
+              <h2 className="text-2xl font-semibold mb-4 text-blue-400">How it started</h2>
               <p className="mb-3">
-                My main and first major project is Vloom, which has evolved through two distinct phases:
+                I co-founded Vloom with two close friends in September 2024. Our first product was an iOS AI tutor built to help students work through homework questions.
               </p>
-              <ul className="list-disc pl-6 space-y-2">
-                <li>
-                  <span className="font-medium">First Version:</span> An iOS app featuring an AI tutor that helped users solve any questions they uploaded.
-                </li>
-                <li>
-                  <span className="font-medium">Current Version:</span> A comprehensive web application that includes various features to help students study and learn, while still maintaining the tutor functionality.
-                </li>
-              </ul>
             </div>
-            
+
             <div>
-              <h2 className="text-2xl font-semibold mb-4 text-blue-400">Other Projects</h2>
+              <h2 className="text-2xl font-semibold mb-4 text-blue-400">The web app</h2>
               <p className="mb-3">
-                Beyond Vloom, I've developed several smaller projects and tools for myself and friends:
+                Vloom is now a beta study platform for organizing notes, creating flashcards and practicing with quizzes. Students can create study material manually and use AI help to work through difficult concepts. The product is still evolving.
               </p>
-              <ul className="list-disc pl-6 space-y-2">
-                <li>
-                  <span className="font-medium">Driving Exam Booker:</span> My most popular tool among high school friends was a web crawler that automatically booked driving exams for the earliest available date. This became particularly valuable during COVID when securing exam slots was nearly impossible.
-                </li>
-                <li>
-                  <span className="font-medium">Local Business Websites:</span> I've designed and sold numerous websites to businesses in my local area.
-                </li>
-                <li>
-                  <span className="font-medium">E-commerce Ventures:</span> I've launched several e-commerce websites, with my first dating back to 6th grade.
-                </li>
-              </ul>
             </div>
-            
+
+            <div>
+              <h2 className="text-2xl font-semibold mb-4 text-blue-400">Learning from lectures</h2>
+              <p className="mb-3">
+                Lecture tools support recording and transcription, with AI-generated notes and help exploring lecture content. The aim is to bring these study workflows together and make learning more efficient and accessible.
+              </p>
+            </div>
+
             <p>
-              I enjoy creating practical solutions that solve real problems, whether they're for my personal use or to help those around me.
+              <a href="https://vloom.ai" target="_blank" rel="noopener noreferrer" className="text-blue-400 underline hover:text-blue-300">Visit Vloom<span className="sr-only"> (opens in a new tab)</span></a>
             </p>
           </div>
           

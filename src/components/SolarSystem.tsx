@@ -56,6 +56,7 @@ export default function SolarSystem() {
     },
     {
       name: 'my projects',
+      label: 'Vloom',
       image: '/images/planets/mars_planet_PNG5-717526540.png',
       baseSize: 14,
       baseOrbitRadius: 135,
