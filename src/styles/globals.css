@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@config '../../tailwind.config.js';
 
 :root {
   --foreground-rgb: 255, 255, 255;
@@ -32,4 +31,4 @@ body {
   .planet-label {
     @apply absolute text-yellow-300 text-xs whitespace-nowrap;
   }
-} 
+}
