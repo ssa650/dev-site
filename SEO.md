@@ -39,9 +39,9 @@ The sitemap contains `/`, `/about-me`, `/early-life`, `/goals-after-vloom`, `/ho
 ## Structured data and AI search
 
 - The homepage contains `WebSite` at `/#website` for the site name, `WebPage` at `/#webpage`, and a minimal `Person` at `/#person`. All IDs use the preferred origin.
-- `/about-me#webpage` is the `ProfilePage`. Its `mainEntity` expands that same Person with the given and family names, professional roles, Vancouver, evidence-backed topics, and the three personal profiles.
+- `/about-me#webpage` is the `ProfilePage`. Its `mainEntity` expands that same Person with the given and family names, professional roles, Vancouver, evidence-backed topics, and links to personal profiles.
 - `worksFor` ties the Person to Vloom, and Vloom’s `founder` relationship points back to the Person. SFU is represented as a `CollegeOrUniversity` via `affiliation`. The education relationship is consistent with student status.
-- `sameAs` contains GitHub, LinkedIn and Devpost. Organization URLs belong to their own entities. The graph omits imagery, personal dates, and unverified credentials. Add interests such as AI agents when an approved page describes that work.
+- `sameAs` contains GitHub, LinkedIn, X and Devpost. The homepage navigation and identity markup share profile URLs from `src/lib/profiles.ts`. Organization URLs belong to their own entities. The graph omits imagery, personal dates, and unverified credentials. Add interests such as AI agents when an approved page describes that work.
 - The crawlable HTML, site name, stable entity IDs, and references to the portfolio's visible professional facts support discovery across search services. The crawler policy permits Googlebot, Bingbot and OAI-SearchBot. An `llms.txt` would add another copy to maintain, and Google explicitly says its search systems do not use it. Leave that experimental convention out. [Google site names](https://developers.google.com/search/docs/appearance/site-names) · [ProfilePage requirements](https://developers.google.com/search/docs/appearance/structured-data/profile-page) · [Google AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) · [OpenAI crawler documentation](https://developers.openai.com/api/docs/bots)
 
 ## Validation and before-and-after measurements

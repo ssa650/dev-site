@@ -1,4 +1,5 @@
 import { canonicalUrl, pages, SITE_NAME } from './seo';
+import { personalProfiles } from './profiles';
 
 const homeUrl = canonicalUrl('/');
 const profileUrl = canonicalUrl('/about-me');
@@ -63,9 +64,10 @@ export const profileStructuredData = {
           addressCountry: 'CA',
         },
         sameAs: [
-          'https://github.com/ssa650',
-          'https://ca.linkedin.com/in/shayan-sharvini-04b53222a',
-          'https://devpost.com/shayansharvini',
+          personalProfiles.github,
+          personalProfiles.linkedin,
+          personalProfiles.x,
+          personalProfiles.devpost,
         ],
         worksFor: vloomId,
         affiliation: sfuId,
