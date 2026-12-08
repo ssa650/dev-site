@@ -1,13 +1,27 @@
-'use client';
-
+import type { Metadata } from 'next';
+import JsonLd from '@/components/JsonLd';
 import StarFieldBackground from '@/components/StarFieldBackground';
 import Logo from '@/components/Logo';
 import SolarSystem from '@/components/SolarSystem';
 import SocialLinks from '@/components/SocialLinks';
+import { pageMetadata } from '@/lib/seo';
+import { homepageStructuredData } from '@/lib/structured-data';
+
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+const bingVerification = process.env.BING_SITE_VERIFICATION?.trim();
+
+export const metadata: Metadata = {
+  ...pageMetadata('/'),
+  verification: {
+    google: googleVerification || undefined,
+    other: bingVerification ? { 'msvalidate.01': bingVerification } : undefined,
+  },
+};
 
 export default function HomePage() {
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-black">
+      <JsonLd data={homepageStructuredData} />
       <StarFieldBackground />
       <SocialLinks />
       
@@ -24,4 +38,4 @@ export default function HomePage() {
       </div>
     </main>
   );
-} 
+}

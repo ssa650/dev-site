@@ -1,8 +1,7 @@
-'use client';
-
 export default function StarFieldBackground() {
   return (
-    <div 
+    <div
+      aria-hidden="true"
       className="fixed inset-0 -z-10 overflow-hidden" 
       style={{
         backgroundImage: 'url(/images/background/starfield.jpg)',
@@ -13,4 +12,4 @@ export default function StarFieldBackground() {
       }}
     />
   );
-} 
+}

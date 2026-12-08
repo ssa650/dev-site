@@ -1,10 +1,14 @@
-'use client';
-
 import '@/styles/globals.css';
+import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
+import { SITE_ORIGIN } from '@/lib/seo';
 
 const inter = Inter({ subsets: ['latin'] });
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ORIGIN),
+};
 
 export default function RootLayout({
   children,
@@ -12,11 +16,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <head>
-        <title>Shayan Sharvini | Space Portfolio</title>
-        <meta name="description" content="Personal developer portfolio for Shayan Sharvini" />
-      </head>
+    <html lang="en-CA">
       <body className={inter.className}>
         {children}
         <Analytics />

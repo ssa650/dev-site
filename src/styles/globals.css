@@ -19,6 +19,11 @@ body {
   overflow: hidden;
 }
 
+body:has(.content-page) {
+  overflow: auto;
+  height: 100%;
+}
+
 @layer components {
   .star {
     @apply absolute bg-white rounded-full animate-twinkle;
