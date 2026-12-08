@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-black">
+    <main className="relative w-screen h-screen overflow-hidden bg-black max-md:h-dvh pointer-coarse:h-dvh">
       <JsonLd data={homepageStructuredData} />
       <StarFieldBackground />
       <SocialLinks />
@@ -31,7 +31,7 @@ export default function HomePage() {
       </div>
       
       {/* Solar System in the center - responsive sizing */}
-      <div className="absolute inset-0 pt-16 pb-10 flex items-center justify-center">
+      <div className="absolute inset-0 pt-16 pb-10 flex items-center justify-center max-md:pb-16 pointer-coarse:pb-16">
         <div className="w-full h-full max-w-[90vmin] max-h-[90vmin]">
           <SolarSystem />
         </div>
