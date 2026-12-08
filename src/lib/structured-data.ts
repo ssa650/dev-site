@@ -68,6 +68,7 @@ export const profileStructuredData = {
           personalProfiles.linkedin,
           personalProfiles.x,
           personalProfiles.devpost,
+          personalProfiles.crunchbase,
         ],
         worksFor: vloomId,
         affiliation: sfuId,

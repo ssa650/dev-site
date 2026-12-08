@@ -4,4 +4,5 @@ export const personalProfiles = {
   x: 'https://x.com/shayansharvini/',
   instagram: 'https://www.instagram.com/shayansharvini/',
   devpost: 'https://devpost.com/shayansharvini',
+  crunchbase: 'https://www.crunchbase.com/person/shayan-sharvini',
 };
