@@ -5,4 +5,5 @@ export const personalProfiles = {
   instagram: 'https://www.instagram.com/shayansharvini/',
   devpost: 'https://devpost.com/shayansharvini',
   crunchbase: 'https://www.crunchbase.com/person/shayan-sharvini',
+  vloomTeam: 'https://www.vloom.ai/team/shayan',
 };
