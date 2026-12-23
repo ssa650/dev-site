@@ -1,7 +1,29 @@
 // A point is (x, y, depth, phase) followed by (red, green, blue, kind).
 // The photo supplies emission and depth samples, never a background texture.
 const characters = '.,:;+~ox/1*X08#@';
-const gas = 0, dust = 1, beacon = 2, star = 3;
+const gas = 0, dust = 1, beacon = 2, star = 3, mist = 4;
+
+export const nebulaSource = '/nebula.jpg';
+export const flightDuration = 2600;
+
+// All times are relative to the same click that launches the navigation star.
+function ramp(t: number, start: number, end: number) {
+  const p = clamp((t - start) / (end - start));
+  return p * p * (3 - 2 * p);
+}
+
+export function flightFrame(t: number, fromStar: boolean) {
+  // One forward camera move. The foreground passes the near plane before
+  // the destination comes into view. Distant stars stay lit throughout.
+  const distance = ramp(t, .06, 2.52);
+  const volume = ramp(t, fromStar ? .06 : .28, .98) * (1 - ramp(t, 1.78, 2.46));
+  const arrival = ramp(t, 1.64, flightDuration / 1000);
+  // The original pillars have already passed the camera by this point.
+  const gasLight = .075 + (fromStar ? 0 : .925 * (1 - ramp(t, .87, 1.38)));
+  const driftX = .034 * Math.sin(distance * 5.1);
+  const driftY = -.047 * Math.sin(distance * 3.6);
+  return { distance, volume, arrival, gasLight, driftX, driftY };
+}
 
 // Pixel centers, warmth and apparent size of prominent stars in the photo.
 const beacons = [
@@ -27,6 +49,11 @@ function clamp(x: number) {
   return Math.min(1, Math.max(0, x));
 }
 
+// Stable samples keep the same structures in place across resizes.
+function sequence(seed: number) {
+  return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+}
+
 function makeField(photo: HTMLImageElement, cols: number, rows: number, stars: number) {
   const { naturalWidth, naturalHeight } = photo;
   const sampler = document.createElement('canvas');
@@ -37,9 +64,7 @@ function makeField(photo: HTMLImageElement, cols: number, rows: number, stars: n
   ctx.drawImage(photo, 0, 0, cols, rows);
   const pixels = ctx.getImageData(0, 0, cols, rows).data;
   const field: number[] = [];
-  // A deterministic sequence keeps the stars and glyphs stable across resizes.
-  let seed = 937;
-  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const random = sequence(937);
   for (let i = 0; i < stars; i++) {
     const hue = random();
     field.push(random() - .5, random() - .5, random(), random(),
@@ -101,7 +126,55 @@ function makeField(photo: HTMLImageElement, cols: number, rows: number, stars: n
     field.push(x / naturalWidth - .5, y / naturalHeight - .5, size, random(),
       .68 + .42 * warmth, .83, 1.13 - .44 * warmth, beacon);
   }
-  return new Float32Array(field);
+  return { field: new Float32Array(field), pixels, cols, rows, stars };
+}
+
+type Field = ReturnType<typeof makeField>;
+
+// Sample the illuminated edges of the pillars at successively greater
+// distances. Coordinates are (photo u, photo v, depth, rotation in radians).
+const ridges = [
+  [.53, .415, .47, .06],
+  [.46, .315, .68, -.58],
+  [.62, .16, .89, .92],
+  [.50, .75, 1.11, -.34],
+].map(([u, v, depth, rotation]) => ({ u, v, depth, c: Math.cos(rotation), s: Math.sin(rotation) }));
+
+function passage({ pixels, cols, rows }: Field) {
+  const random = sequence(1729);
+  // Keep the points fixed in space. Batches can be filled after first paint
+  // without changing any particle's trajectory during a flight.
+  return (count: number) => {
+    const points = new Float32Array(count * 8);
+    let j = 0;
+    for (let i = 0; i < count; i++) {
+      const ridge = ridges[i % ridges.length];
+      const x = (random() - .5) * .56, y = (random() - .5) * .56;
+      const u = ridge.u + 1.43 * (ridge.c * x - ridge.s * y);
+      const v = ridge.v + 1.06 * (ridge.s * x + ridge.c * y);
+      const edge = clamp(13 * Math.min(u, v, 1 - u, 1 - v, .28 - Math.abs(x), .28 - Math.abs(y)));
+      if (!edge) continue;
+      const pixel = (Math.floor(v * rows) * cols + Math.floor(u * cols)) * 4;
+      const r = pixels[pixel] / 255, g = pixels[pixel + 1] / 255, b = pixels[pixel + 2] / 255;
+      const grain = random();
+      // Warm material sits closer. Broad folds and a little local scatter
+      // keep a ridge coherent while individual flecks drift past the lens.
+      const fold = .047 * Math.sin(24 * x + 15 * y) + .023 * Math.sin(39 * y - 18 * x);
+      const z = ridge.depth + fold + .06 * (b - r) + (random() - .5) * .026;
+      const peak = Math.max(r, g, b);
+      const gain = edge * (.87 + 1.26 * grain) * clamp(6 * peak) / (1 + .84 * peak);
+      points[j] = x;
+      points[j + 1] = y;
+      points[j + 2] = z;
+      points[j + 3] = grain;
+      points[j + 4] = r * gain;
+      points[j + 5] = g * gain;
+      points[j + 6] = b * gain;
+      points[j + 7] = mist;
+      j += 8;
+    }
+    return points.subarray(0, j);
+  };
 }
 
 const vertex = `
@@ -113,6 +186,8 @@ const vertex = `
   uniform vec2 offsetPx;
   uniform mat2 camera;
   uniform float scale;
+  uniform vec4 flight; // distance, volume, arrival, gas light
+  uniform vec2 drift;
   varying mediump vec3 color;
   varying mediump float glyph;
   varying mediump float flare;
@@ -129,16 +204,35 @@ const vertex = `
     glyph = 0.0;
     flare = 0.0;
 
-    if (tint.w > 2.5) {
+    if (tint.w > 3.5) {
+      // Perspective in camera space. Material behind the viewer stays
+      // behind it, with no recycling, streaks or reversal on arrival.
+      float depth = z - flight.x;
+      if (depth <= .038 || depth >= .54) {
+        gl_Position = vec4(2., 2., 0., 1.);
+        gl_PointSize = 1.;
+        return;
+      }
+      float span = .53 * length(screen) + .18 * min(screen.x, screen.y);
+      p += .0025 * vec2(sin(time + z * 21.0 + p.y * 13.0), cos(time + p.x * 11.0));
+      pos = (p - drift) * span / depth;
+      float light = smoothstep(.038, .14, depth) * (1.0 - smoothstep(.28, .54, depth));
+      // Soften only the closest, fastest flecks as they leave the focal plane.
+      flare = smoothstep(.1, .21, depth) - 1.0;
+      float lum = dot(color, vec3(.32, .38, .30));
+      glyph = floor(clamp(lum * 12.0 + 3.65 * point.w, 0.0, 15.0));
+      color *= flight.y * light * (.92 + .08 * pulse);
+      size = min(2.40, .307 / depth) * (.8 + .37 * point.w) * clamp(span / 920., .72, 1.12);
+    } else if (tint.w > 2.5) {
       // Distant stars move more slowly than foreground dust. Wrap offscreen.
-      float depth = fract(z + time * 0.034);
+      float depth = fract(z + time * 0.034 + flight.x);
       vec2 travel = vec2(0.012, -0.021) * time * (0.3 + point.w);
       p = fract(p + travel + 0.5) - 0.5;
-      pos = p * screen * (1.24 + 0.38 * depth) + offsetPx * (0.13 + depth * .16);
+      pos = p * screen * (1.24 + 0.38 * depth + .48 * depth * depth * depth) + offsetPx * (0.13 + depth * .16);
       float hot = pow(point.w, 14.0);
-      color *= (0.23 + depth * 0.56 + hot) * (0.78 + 0.22 * pulse) * sin(3.14159 * depth);
+      color *= (0.37 + depth * 0.64 + hot) * (0.83 + 0.17 * pulse) * sin(3.14159 * depth);
       flare = 1.0;
-      size = 0.36 + 0.44 * depth + 1.4 * hot;
+      size = 0.44 + 0.47 * depth + 1.38 * hot;
     } else {
       // A slow orbit resolves the depth of the cool background and warm
       // foreground clouds. Local currents carry individual characters.
@@ -170,7 +264,18 @@ const vertex = `
         size = 10.5 * point.z;
       }
       pos = camera * (p * drawing) + offsetPx;
-      size *= pow(zoom, .82);
+      bool isBeacon = tint.w > 1.5;
+      size *= isBeacon ? 1.0 : pow(zoom, .82);
+      if (!isBeacon) color *= flight.w;
+      if (flight.z > 0.) {
+        color *= flight.z;
+      } else {
+        float focal = 1.0 - flight.x * (2.12 + z * .58 + .12 * point.w);
+        // Head for the open space between the first two pillars.
+        pos = (pos - drawing * vec2(.023, -.094) * (1.0 - focal)) / max(.06, focal);
+        size *= min(isBeacon ? 1.75 : 2.8, pow(1.0 / max(.06, focal), .7));
+        color *= smoothstep(.095, .48, focal);
+      }
     }
     gl_PointSize = max(1.0, size * scale);
     gl_Position = vec4(pos / screen * vec2(2.0, -2.0), 0.0, 1.0);
@@ -197,7 +302,7 @@ const fragment = `
       }
     } else {
       vec2 uv = vec2((glyph + gl_PointCoord.x) / 16.0, gl_PointCoord.y);
-      ink = texture2D(letters, uv).a * 1.12 + 0.37 * exp(-11.0 * d);
+      ink = texture2D(letters, uv).a * 1.12 * (1.0 + flare) + 0.37 * exp(-11.0 * d);
     }
     gl_FragColor = vec4(color * ink, 1.0);
   }
@@ -233,6 +338,8 @@ function createCloud(gl: WebGLRenderingContext) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const clock = gl.getUniformLocation(program, 'time');
+  const flight = gl.getUniformLocation(program, 'flight');
+  const drift = gl.getUniformLocation(program, 'drift');
   const scale = gl.getUniformLocation(program, 'scale');
   const screen = gl.getUniformLocation(program, 'screen');
   const drawing = gl.getUniformLocation(program, 'drawing');
@@ -242,17 +349,46 @@ function createCloud(gl: WebGLRenderingContext) {
   gl.clearColor(0.006, 0.009, 0.027, 1);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE);
+  const batches = 12;
   let count = 0;
+  let starCount = 0;
+  let extra = 0;
+  let batchSize = 0;
+  let sample: ReturnType<typeof passage>;
+  let remaining = 0;
 
   return {
-    draw(seconds: number) {
+    draw(seconds: number, frame: ReturnType<typeof flightFrame>) {
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(clock, seconds);
-      gl.drawArrays(gl.POINTS, 0, count);
+      gl.uniform4f(flight, frame.distance, frame.volume, frame.arrival, frame.gasLight);
+      if (frame.volume) gl.uniform2f(drift, frame.driftX, frame.driftY);
+      // Once even the farthest pillar sample has crossed the near plane,
+      // submit only the background stars and the gas still ahead.
+      if (frame.distance > .43 && !frame.arrival) {
+        gl.drawArrays(gl.POINTS, 0, starCount);
+        gl.drawArrays(gl.POINTS, count, extra);
+      } else {
+        gl.drawArrays(gl.POINTS, 0, count + (frame.volume ? extra : 0));
+      }
+      if (remaining > 0) {
+        const batch = sample(batchSize);
+        gl.bufferSubData(gl.ARRAY_BUFFER, (count + extra) * 32, batch);
+        extra += batch.length / 8;
+        remaining--;
+      }
     },
-    resize(field: Float32Array, plane: HTMLDivElement, unit: number) {
-      gl.bufferData(gl.ARRAY_BUFFER, field, gl.STATIC_DRAW);
+    resize(source: Field, plane: HTMLDivElement, unit: number) {
+      const { field } = source;
+      sample = passage(source);
+      batchSize = ridges.length * Math.round(2450 * Math.min(1, plane.clientWidth / 800));
+      remaining = batches;
+      extra = 0;
+      const volumeBytes = batches * batchSize * 32;
+      gl.bufferData(gl.ARRAY_BUFFER, field.byteLength + volumeBytes, gl.STATIC_DRAW);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, field);
       count = field.length / 8;
+      starCount = source.stars;
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.uniform2f(drawing, plane.clientWidth, plane.clientHeight);
       gl.uniform1f(scale, unit);
@@ -276,11 +412,22 @@ function createCloud(gl: WebGLRenderingContext) {
 
 // A smaller set of the same colored ASCII samples for devices without WebGL.
 function simpleCloud(ctx: CanvasRenderingContext2D) {
-  let points: { x: number; y: number; phase: number; color: string; char: string; kind: number }[] = [];
+  let points: { x: number; y: number; depth: number; phase: number; color: string; char: string; kind: number }[] = [];
+  let volume: Float32Array;
+  let colors: string[];
+  function rgb(r: number, g: number, b: number) {
+    return 'rgb(' + [r, g, b].map(v => Math.round(255 * v)).join(',') + ')';
+  }
   let view = new DOMMatrixReadOnly();
   const { canvas } = ctx;
   return {
-    resize(field: Float32Array, plane: HTMLDivElement, unit: number) {
+    resize(source: Field, plane: HTMLDivElement, unit: number) {
+      const { field } = source;
+      volume = passage(source)(12800);
+      colors = [];
+      for (let i = 0; i < volume.length; i += 8) {
+        colors.push(rgb(volume[i + 4] * 2, volume[i + 5] * 2, volume[i + 6] * 2));
+      }
       const dpr = canvas.width / canvas.clientWidth;
       const width = plane.clientWidth * dpr;
       const height = plane.clientHeight * dpr;
@@ -295,37 +442,65 @@ function simpleCloud(ctx: CanvasRenderingContext2D) {
         points.push({
           x: x * (kind === star ? canvas.width : width),
           y: y * (kind === star ? canvas.height : height),
-          phase: phase * Math.PI * 2,
-          color: 'rgb(' + [r, g, b].map(v => Math.round(255 * v)).join(',') + ')',
+          phase: phase * Math.PI * 2, depth: field[i + 2],
+          color: rgb(r, g, b),
           char: kind === gas ? characters[index] : kind === beacon ? '*' : phase > .35 ? '.' : '+',
           kind,
         });
       }
     },
     project(matrix: DOMMatrixReadOnly) { view = matrix; },
-    draw(time: number) {
+    draw(time: number, frame: ReturnType<typeof flightFrame>) {
       ctx.resetTransform();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.translate(canvas.width / 2, canvas.height / 2);
       const dpr = canvas.width / canvas.clientWidth;
-      let projected = false;
       const t = time * 1.4;
-      for (const { x, y, phase, color, char, kind } of points) {
-        if (kind !== star && !projected) {
-          ctx.transform(view.a, view.b, view.c, view.d, view.e * dpr, view.f * dpr);
-          projected = true;
-        }
+      const focal = frame.arrival ? 1 : 1 - frame.distance * 2.46;
+      for (const { x, y, depth, phase, color, char, kind } of points) {
+        if (kind !== star && focal < .095) break;
         const travel = kind === star ? 24 : 8;
+        const px = x + travel * dpr * Math.sin(y * .02 + t);
+        const py = y + travel * dpr * Math.cos(x * .02 + t);
         ctx.fillStyle = color;
-        ctx.globalAlpha = (kind === star ? .35 : .8) + .2 * Math.sin(phase + t);
-        ctx.fillText(char, x + travel * dpr * Math.sin(y * .02 + t), y + travel * dpr * Math.cos(x * .02 + t));
+        const pulse = .84 + .16 * Math.sin(phase + t);
+        if (kind === star) {
+          const z = (depth + time * .034 + frame.distance) % 1;
+          const scale = 1 + .9 * z ** 3;
+          ctx.globalAlpha = (.54 + .44 * depth) * Math.sin(z * Math.PI) * pulse;
+          ctx.fillText(char, px * scale, py * scale);
+        } else {
+          const light = kind === beacon ? 1 : frame.gasLight;
+          ctx.globalAlpha = light * pulse * (frame.arrival || ramp(focal, .095, .48));
+          const u = (view.a * px + view.c * py + view.e * dpr) / focal;
+          const v = (view.b * px + view.d * py + view.f * dpr) / focal;
+          if (Math.abs(u) < canvas.width / 2 && Math.abs(v) < canvas.height / 2) ctx.fillText(char, u, v);
+        }
       }
+      if (!frame.volume) return;
+      ctx.save();
+      const span = .53 * Math.hypot(canvas.width, canvas.height) + .18 * Math.min(canvas.width, canvas.height);
+      ctx.font = 'bold ' + Math.min(13 * dpr, .017 * span) + 'px monospace';
+      for (let i = 0; i < volume.length; i += 8) {
+        const depth = volume[i + 2] - frame.distance;
+        if (depth <= .038 || depth >= .54) continue;
+        const x = (volume[i] - frame.driftX) * span / depth;
+        const y = (volume[i + 1] - frame.driftY) * span / depth;
+        if (Math.abs(x) > canvas.width / 2 || Math.abs(y) > canvas.height / 2) continue;
+        ctx.fillStyle = colors[i / 8];
+        ctx.globalAlpha = frame.volume * ramp(depth, .038, .14) * (1 - ramp(depth, .28, .54));
+        ctx.fillText(characters[Math.floor(volume[i + 3] * 39) % characters.length], x, y);
+      }
+      ctx.restore();
     },
     dispose() {},
   };
 }
 
-export function animateNebula(canvas: HTMLCanvasElement, plane: HTMLDivElement, source: HTMLImageElement) {
+export function animateNebula(canvas: HTMLCanvasElement, plane: HTMLDivElement, launch: { current: number | null }) {
+  // Sample the preloaded image offscreen. It must never enter the page,
+  // even before hydration or during WebGL context recovery.
+  const source = new Image();
   const gl = canvas.getContext('webgl', {
     alpha: false, antialias: false, depth: false, failIfMajorPerformanceCaveat: true,
   });
@@ -338,6 +513,7 @@ export function animateNebula(canvas: HTMLCanvasElement, plane: HTMLDivElement, 
   let transform = '';
   let width = 0;
   let height = 0;
+  const scene = plane.closest<HTMLElement>('.horizon')!;
 
   // The CSS camera interpolates across routes, including interrupted trips.
   function draw() {
@@ -347,7 +523,8 @@ export function animateNebula(canvas: HTMLCanvasElement, plane: HTMLDivElement, 
       transform = next;
       cloud.project(new DOMMatrixReadOnly(next === 'none' ? undefined : next), width, height);
     }
-    cloud.draw(time);
+    const elapsed = launch.current === null ? 0 : (performance.now() - launch.current) / 1000;
+    cloud.draw(time, flightFrame(elapsed, scene.dataset.view !== 'home'));
   }
 
   function tick(now: number) {
@@ -401,8 +578,9 @@ export function animateNebula(canvas: HTMLCanvasElement, plane: HTMLDivElement, 
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   const views = new MutationObserver(() => { if (motion.matches) draw(); });
-  views.observe(plane.closest('.horizon')!, { attributes: true, attributeFilter: ['data-view'] });
+  views.observe(scene, { attributes: true, attributeFilter: ['data-view'] });
   source.addEventListener('load', resize);
+  source.src = nebulaSource;
   canvas.addEventListener('webglcontextlost', lost);
   canvas.addEventListener('webglcontextrestored', restore);
   document.addEventListener('visibilitychange', sync);

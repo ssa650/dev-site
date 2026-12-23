@@ -3,6 +3,7 @@
   --top: max(20px, env(safe-area-inset-top), 3.25vh);
   --bottom: max(28px, env(safe-area-inset-bottom), 5vh);
   isolation: isolate;
+  overflow: clip;
   height: 100vh;
   height: 100dvh;
   position: relative;
@@ -21,9 +22,14 @@
   overflow: hidden;
   z-index: -1;
   pointer-events: none;
+  /* Only visible until the opaque canvas paints its first ASCII frame. */
+  background:
+    radial-gradient(circle at 21px 35px, #ccdfff96, transparent 1.4px) 0 0 / 131px 177px,
+    radial-gradient(circle at 63px 117px, #ffdcc5, transparent 1px) 0 0 / 213px 161px,
+    radial-gradient(circle at 61px 49px, #99afff90, transparent 1px) 0 0 / 97px 103px;
 }
 
-/* The portrait is also the camera frame for the three-dimensional field. */
+/* Camera frame for the three-dimensional field. */
 .sky-plane {
   position: absolute;
   width: min(93vh, 128vw);
@@ -34,12 +40,6 @@
   transition: transform 1.35s cubic-bezier(.72, 0, .14, 1);
 }
 
-.sky-plane img {
-  width: 100%;
-  height: 100%;
-  mask-image: radial-gradient(ellipse 56% 66%, #000 63%, transparent);
-}
-
 .sky canvas {
   visibility: hidden;
   width: 100%;
@@ -48,37 +48,29 @@
   inset: 0;
 }
 
-/* The source photo doubles as the poster until the first ASCII frame. */
 .sky canvas[data-active] { visibility: visible; }
-.sky:has(canvas[data-active]) .sky-plane img { visibility: hidden; }
 
-.horizon[data-view="about"] .sky-plane {
+.horizon:is([data-view="about"]:not([data-flying]), [data-flying="about"]) .sky-plane {
   transform: translate(-24vw, 35vh) rotate(-14deg) scale(1.7);
 }
 
-.horizon[data-view="projects"] .sky-plane {
+.horizon:is([data-view="projects"]:not([data-flying]), [data-flying="projects"]) .sky-plane {
   transform: translate(24vw, -6vh) rotate(19deg) scale(1.8);
 }
 
+/* Let the bright star field reach every edge of the destination pages. */
 .sky::after {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, #02030ac2, transparent 14% 73%, #02030ae0 94%, #02030afd);
-}
-
-.sky::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0;
   opacity: 0;
-  background: linear-gradient(90deg, transparent 27%, #010208ee 54%);
-  transition: opacity .6s;
+  transition: opacity .45s;
 }
+.horizon[data-view="home"]:not([data-flying]) .sky::after { opacity: 1; }
 
-.horizon:not([data-view="home"]) .sky::before { opacity: 1; }
-.horizon[data-view="projects"] .sky::before { transform: scaleX(-1); }
+/* Reframe the distant sky while the camera is inside the dense gas. */
+.horizon[data-flying] .sky-plane { transition: transform 1.18s 1.18s ease-in-out; }
 
 .horizon-header {
   position: absolute;
@@ -155,8 +147,8 @@
 .horizon-copy {
   width: min(39vw, 550px);
   margin-block: auto;
-  animation: arrive .7s .42s ease-out backwards;
-  text-shadow: 0 1px 10px #000;
+  animation: arrive .55s ease-out backwards;
+  text-shadow: 0 1px 3px #010208, 0 0 8px #010208, 0 0 15px #010208;
 }
 
 @keyframes arrive {
@@ -212,13 +204,12 @@
 .projects-copy a:is(:hover,:focus-visible) svg { transform: translate(3px, -3px); }
 
 @media (max-aspect-ratio: 1/1) {
-  .horizon[data-view="about"] .sky-plane {
+  .horizon:is([data-view="about"]:not([data-flying]), [data-flying="about"]) .sky-plane {
     transform: translate(-26vw, 18vh) rotate(-18deg) scale(1.8);
   }
-  .horizon[data-view="projects"] .sky-plane {
+  .horizon:is([data-view="projects"]:not([data-flying]), [data-flying="projects"]) .sky-plane {
     transform: translate(26vw, -12vh) rotate(20deg) scale(1.8);
   }
-  .sky::before { background: linear-gradient(transparent, #010208e6 24% 76%, transparent); }
   .horizon-copy { width: min(85vw, 484px); margin-inline: auto; }
 }
 
@@ -272,9 +263,109 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .horizon .sky-plane, .horizon .sky::before, .horizon .horizon-copy { transition: none; animation: none; }
+  .horizon .sky-plane, .horizon .sky::after, .horizon .horizon-copy { transition: none; animation: none; }
 }
 
-.horizon:not([data-view="home"]) .sky::after {
-  background: linear-gradient(#010208ec, #01020880 10%, transparent 26% 73%, #01020899 90%, #010208ec);
+/* The navigation star starts exactly one half-link above the bottom gutter. */
+.horizon-header, .horizon-nav a, .horizon-content { transition: opacity .28s; }
+.horizon[data-flying] :is(.horizon-header, .horizon-nav a, .horizon-content) {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity .22s, visibility 0s .22s;
+}
+.horizon[data-flying] .spark {
+  --lift: calc(var(--bottom) + 23px - 50dvh);
+  animation: lift 1.35s both;
+}
+@keyframes lift {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(.42,0,.2,1); }
+  46% { transform: translateY(var(--lift)) scale(1.85); opacity: 1; }
+  100% { transform: translateY(var(--lift)) scale(.2); opacity: 0; }
+}
+
+.star-point {
+  --x: -24vw;
+  --y: 0px;
+  --drift: -10vw;
+  --bank: -7deg;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52vw;
+  height: min(68dvh, 43vw);
+  translate: -50% -50%;
+  transform: translate(var(--x), var(--y));
+  pointer-events: none;
+}
+.star-point[data-side="projects"] { --x: 24vw; --drift: 10vw; --bank: 7deg; }
+.star-point canvas { display: block; width: 100%; height: calc(100% - 24px); }
+.star-name {
+  text-align: center;
+  text-transform: uppercase;
+  font: 11px/24px Menlo, Consolas, monospace;
+  letter-spacing: .2em;
+  color: #c6c9db;
+  text-shadow: 0 0 4px #010208, 0 0 10px #010208;
+}
+.star-name span { margin-right: 5px; }
+.horizon[data-flying] .star-point {
+  animation: approach .98s 1.55s cubic-bezier(.3,0,.13,1) both;
+}
+.horizon[data-flying] .star-name { opacity: 0; }
+.star-name { transition: opacity .5s; }
+.horizon[data-flying] .star-point[data-leaving] {
+  transform-origin: 50% calc(50% - 12px);
+  animation: depart .96s cubic-bezier(.45,0,.83,.45) both;
+}
+/* Scaling the offset along with the starlight keeps the flight path clear. */
+@keyframes depart {
+  from { transform: translateX(0) scale(1) translate(var(--x), var(--y)) rotate(0); }
+  43% { opacity: 1; }
+  to { opacity: 0; transform: translateX(var(--drift)) scale(3.7) translate(var(--x), var(--y)) rotate(var(--bank)); }
+}
+@keyframes approach {
+  from { opacity: 0; transform: scale(.015) translate(var(--x), var(--y)) rotate(var(--bank)); }
+  38% { opacity: 1; }
+  to { opacity: 1; transform: scale(1) translate(var(--x), var(--y)) rotate(0); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .horizon {
+    --port-top: calc(var(--top) + 90px);
+    --port-height: clamp(144px, 100dvh - 550px, 32dvh);
+  }
+  .horizon .star-point {
+    --x: 0px;
+    --drift: -38vw;
+    --y: calc(var(--port-top) + var(--port-height) / 2 - 50dvh);
+    width: 96vw;
+    height: var(--port-height);
+  }
+  .horizon .star-point[data-side="projects"] { --drift: 38vw; }
+  .horizon .horizon-content {
+    top: calc(var(--port-top) + var(--port-height));
+    padding-block: 12px;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 740px) {
+  .horizon .horizon-content { padding-block: 6px; }
+  .horizon-label { margin-bottom: 10px; }
+  .projects-copy a { padding-block: 9px; }
+  .projects-copy h2 { font-size: 20px; }
+  .horizon-copy p { font-size: 14px; line-height: 1.38; }
+  .about-copy .statement { font-size: 32px; margin-bottom: 14px; }
+  .about-copy p + p { margin-top: 12px; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 600px) {
+  .horizon { --port-height: 120px; }
+  .horizon-copy p { font-size: 13px; }
+  .projects-copy h2 { font-size: 17px; margin-bottom: 2px; }
+  .projects-copy a { padding-block: 7px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .star-point { --x: -27vw; width: 45vw; }
+  .star-point[data-side="projects"] { --x: 27vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .horizon .star-point, .horizon .spark { animation: none; }
 }
