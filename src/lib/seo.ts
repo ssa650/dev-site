@@ -9,8 +9,8 @@ export const pages = {
     description: 'Shayan Sharvini is a Vancouver-based software developer, Simon Fraser University student, and co-founder of Vloom, with interests in artificial intelligence, machine learning, and software engineering.',
   },
   '/about-me': {
-    title: 'About Shayan Sharvini | Developer & Vloom Co-Founder',
-    description: 'Meet Shayan Sharvini, a Vancouver software developer, Simon Fraser University computer science student, and co-founder of Vloom.',
+    title: 'About Me | Shayan Sharvini',
+    description: 'I take products from 0 to 1. I’m Shayan Sharvini, a Vancouver developer and co-founder of Vloom.',
   },
   '/early-life': {
     title: 'Early Life | Shayan Sharvini',
@@ -34,8 +34,8 @@ export const pages = {
     description: 'Shayan Sharvini shares his experience studying computer science at Simon Fraser University and learning technical skills independently.',
   },
   '/my-projects': {
-    title: 'Building Vloom | Shayan Sharvini',
-    description: 'Vloom co-founder Shayan Sharvini describes how it grew from an iOS AI tutor into a study platform with flashcards, quizzes, and lecture tools.',
+    title: 'My Projects | Shayan Sharvini',
+    description: 'Explore Vloom, Polymarket Bot, and GÖZ, three projects by Shayan Sharvini.',
   },
   '/vloom': {
     title: 'Software Projects | Shayan Sharvini',

@@ -1,0 +1,280 @@
+.horizon {
+  --gutter: clamp(22px, 3.6vw, 80px);
+  --top: max(20px, env(safe-area-inset-top), 3.25vh);
+  --bottom: max(28px, env(safe-area-inset-bottom), 5vh);
+  isolation: isolate;
+  height: 100vh;
+  height: 100dvh;
+  position: relative;
+  color: #fafafa;
+  background: #02030a;
+  -webkit-font-smoothing: antialiased;
+}
+
+.horizon-header, .horizon-nav {
+  text-shadow: 0 1px 4px #000, 0 0 12px #000;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* The portrait is also the camera frame for the three-dimensional field. */
+.sky-plane {
+  position: absolute;
+  width: min(93vh, 128vw);
+  height: min(104vh, 171vw);
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  transition: transform 1.35s cubic-bezier(.72, 0, .14, 1);
+}
+
+.sky-plane img {
+  width: 100%;
+  height: 100%;
+  mask-image: radial-gradient(ellipse 56% 66%, #000 63%, transparent);
+}
+
+.sky canvas {
+  visibility: hidden;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+/* The source photo doubles as the poster until the first ASCII frame. */
+.sky canvas[data-active] { visibility: visible; }
+.sky:has(canvas[data-active]) .sky-plane img { visibility: hidden; }
+
+.horizon[data-view="about"] .sky-plane {
+  transform: translate(-24vw, 35vh) rotate(-14deg) scale(1.7);
+}
+
+.horizon[data-view="projects"] .sky-plane {
+  transform: translate(24vw, -6vh) rotate(19deg) scale(1.8);
+}
+
+.sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #02030ac2, transparent 14% 73%, #02030ae0 94%, #02030afd);
+}
+
+.sky::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 27%, #010208ee 54%);
+  transition: opacity .6s;
+}
+
+.horizon:not([data-view="home"]) .sky::before { opacity: 1; }
+.horizon[data-view="projects"] .sky::before { transform: scaleX(-1); }
+
+.horizon-header {
+  position: absolute;
+  top: var(--top);
+  left: var(--gutter);
+  right: var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.horizon-header nav {
+  position: static;
+  gap: clamp(15px, 1.8vw, 35px);
+  font-size: 13px;
+}
+
+.horizon-header nav a {
+  gap: 7px;
+  color: #ededed;
+  min-height: 42px;
+  transition: opacity .2s;
+}
+
+.horizon-header nav svg { width: 18px; height: 18px; }
+.horizon-header nav a:hover { opacity: .63; }
+.horizon a:focus-visible { outline: 1px solid white; outline-offset: 5px; }
+
+.signature {
+  font-weight: 520;
+  font-size: clamp(18px, 1.4vw, 24px);
+  letter-spacing: -.045em;
+  padding-block: 5px;
+}
+
+.horizon-nav {
+  position: absolute;
+  bottom: var(--bottom);
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: clamp(32px, 4vw, 76px);
+}
+.horizon-nav a, .horizon-label {
+  font: 500 14px/1.4 Menlo, Consolas, monospace;
+  letter-spacing: .115em;
+  text-transform: uppercase;
+}
+
+.horizon-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  gap: 18px;
+  justify-self: start;
+}
+
+.horizon-nav a:first-child { justify-self: end; }
+.horizon-nav a:first-child svg { rotate: 180deg; }
+.horizon-arrow { transition: transform .35s ease; }
+.horizon-nav a:is(:hover,:focus-visible) svg { transform: translateX(7px); }
+.spark { width: 25px; filter: drop-shadow(0 0 6px #ffffff75); }
+
+.horizon-content {
+  position: absolute;
+  inset: calc(var(--top) + 56px) 0 calc(var(--bottom) + 60px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-block: 24px;
+}
+
+.horizon-copy {
+  width: min(39vw, 550px);
+  margin-block: auto;
+  animation: arrive .7s .42s ease-out backwards;
+  text-shadow: 0 1px 10px #000;
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+.horizon-label { margin-bottom: 28px; color: #d8d8d8; }
+.horizon-copy p {
+  color: #cdcdcd;
+  font-size: clamp(16px, 1.23vw, 19px);
+  line-height: 1.6;
+  text-wrap: pretty;
+  letter-spacing: -.015em;
+}
+
+.about-copy { margin-left: 54%; }
+.about-copy p + p { margin-top: 18px; }
+.about-copy .statement {
+  color: white;
+  font-size: clamp(40px, 4.65vw, 77px);
+  font-weight: 480;
+  line-height: 1.06;
+  letter-spacing: -.06em;
+  margin-bottom: 30px;
+}
+.about-copy a {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.projects-copy { margin-left: 8%; }
+.projects-copy li { border-top: 1px solid #ffffff3d; }
+.projects-copy li:last-child { border-bottom: 1px solid #ffffff3d; }
+.projects-copy a {
+  display: block;
+  position: relative;
+  padding: clamp(15px, 2.1vh, 30px) 30px clamp(15px, 2.1vh, 30px) 0;
+}
+.projects-copy h2 {
+  font-size: clamp(24px, 2.2vw, 44px);
+  font-weight: 475;
+  letter-spacing: -.045em;
+  line-height: 1.3;
+  margin-bottom: 5px;
+}
+.projects-copy svg {
+  position: absolute;
+  top: 28%;
+  right: 2px;
+  transition: transform .25s;
+}
+.projects-copy a:is(:hover,:focus-visible) svg { transform: translate(3px, -3px); }
+
+@media (max-aspect-ratio: 1/1) {
+  .horizon[data-view="about"] .sky-plane {
+    transform: translate(-26vw, 18vh) rotate(-18deg) scale(1.8);
+  }
+  .horizon[data-view="projects"] .sky-plane {
+    transform: translate(26vw, -12vh) rotate(20deg) scale(1.8);
+  }
+  .sky::before { background: linear-gradient(transparent, #010208e6 24% 76%, transparent); }
+  .horizon-copy { width: min(85vw, 484px); margin-inline: auto; }
+}
+
+@media (max-width: 680px) {
+  .horizon-header { flex-direction: column-reverse; gap: 4px; }
+  .horizon-header nav { gap: clamp(12px, 4vw, 24px); font-size: 12px; }
+  .horizon-header nav a { gap: 4px; }
+  .horizon-header nav svg { width: 16px; height: 16px; }
+  .signature { font-size: 20px; }
+  .horizon-nav { gap: clamp(12px, 4vw, 24px); }
+  .horizon-nav a { font-size: 12px; gap: 10px; letter-spacing: .06em; }
+  .horizon-arrow { width: 22px; }
+  .spark { width: 18px; }
+  .horizon-content { top: calc(var(--top) + 90px); }
+  .horizon-label { font-size: 12px; margin-bottom: 18px; }
+  .horizon-copy p { font-size: 15px; }
+}
+
+@media (max-height: 600px) {
+  .horizon { --top: 7px; --bottom: 8px; }
+  .horizon-content { padding-block: 6px; }
+  .projects-copy a { padding-block: 12px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .sky::after {
+    background: linear-gradient(#02030ae6, #02030aaf 9%, transparent 23% 72%, #02030ae6 92%);
+  }
+  .horizon-header { flex-direction: row; }
+  .signature { font-size: 16px; }
+  .horizon-header nav { gap: 12px; }
+  .horizon-nav a, .horizon-label { font-size: 12px; }
+  .horizon-content { top: 50px; bottom: 54px; }
+  .horizon-label { margin-bottom: 10px; }
+  .horizon-copy { width: min(50vw, 500px); }
+  .about-copy { margin-left: 46%; }
+  .about-copy .statement { font-size: 26px; margin-bottom: 10px; }
+  .about-copy p + p { margin-top: 8px; }
+  .horizon-copy p { font-size: 13px; line-height: 1.35; }
+  .projects-copy { margin-left: 4%; }
+  .projects-copy a { padding: 7px 22px 7px 0; }
+  .projects-copy h2 { font-size: 17px; margin-bottom: 2px; }
+  .projects-copy svg { width: 16px; height: 16px; }
+}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  .projects-copy a { padding-block: 6px; }
+  .about-copy .statement { font-size: 22px; }
+  .about-copy .statement br { display: none; }
+  .horizon-copy p { line-height: 1.26; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .horizon .sky-plane, .horizon .sky::before, .horizon .horizon-copy { transition: none; animation: none; }
+}
+
+.horizon:not([data-view="home"]) .sky::after {
+  background: linear-gradient(#010208ec, #01020880 10%, transparent 26% 73%, #01020899 90%, #010208ec);
+}
