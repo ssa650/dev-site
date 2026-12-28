@@ -46,6 +46,42 @@ function clearSetup(){
   $("#enroll").hidden=true;
 }
 let keys, port, sid, started, lastSeen, lastResponse, latest, pending, view="", stopped=false;
+let selecting=true, fallback="", shown="", statusText="Private session";
+const checked=new Set();
+// The first response may be an archive. Try each available view once,
+// without replacing a manual selection or treating a missing update as live.
+function selectSnapshot(s){
+  if(!s?.study||!Array.isArray(s.studies))return true;
+  if(view&&s.study!==view)return false;
+  const data=s.data;
+  const closed=["finished","caught_up","stopped","incomplete"].includes(data?.status);
+  const fresh=!closed&&["running","waiting","unchanged"].includes(data?.status)
+    && Math.abs(now()-data.heartbeat)<12;
+  statusText=!data?"Connected · Data unavailable":closed?"Finished · Final results":
+    !fresh?"Connected · Delayed data":"Private session";
+  if(selecting&&!fresh){
+    checked.add(s.study);
+    if(data&&!fallback)fallback=s.study;
+    const next=s.studies.find(name=>!checked.has(name));
+    if(next){
+      view=next;
+      statusText="Checking for a live view…";
+      if(shown)return false;
+    }else{
+      selecting=false;
+      view=fallback||s.studies[0];
+      if(view!==s.study){
+        statusText=fallback?"Loading last results…":"Connected · Data unavailable";
+        return false;
+      }
+    }
+  }else{
+    selecting=false;
+    view=s.study;
+  }
+  shown=s.study;
+  return true;
+}
 function lock(){
   stopped=true;
   keys=null;clearSetup();
@@ -193,7 +229,11 @@ async function receive(wire){
     port=channel.port1;
     port.onmessage=({data})=>{
       if(data.kind==="activity")lastSeen=now();
-      if(data.kind==="view"&&typeof data.view==="string")view=data.view;
+      if(data.kind==="view"&&typeof data.view==="string"){
+        selecting=false;
+        view=data.view;
+        statusText="Loading view…";
+      }
       if(data.kind==="lock")lock();
       if(data.kind==="request"&&!pending&&now()-lastResponse<9){
         const action=(actions||[]).find(a=>a.id===data.id);
@@ -215,7 +255,9 @@ async function receive(wire){
     pending=null;
     port?.postMessage({progress:json.ack.message,done:true});
   }
-  if(json.data)port?.postMessage({payload:json.data,age:Math.max(0,Date.now()/1000-json.data.when)});
+  if(port&&json.data&&selectSnapshot(json.data.snapshot)){
+    port.postMessage({payload:json.data,age:Math.max(0,Date.now()/1000-json.data.when)});
+  }
 }
 let actions;
 async function poll(){
@@ -241,7 +283,7 @@ async function poll(){
   if(!port&&now()-started>45){
     failed("No response. Try again later.");return;
   }
-  $("#state").textContent=now()-lastResponse>9?"Reconnecting…":"Private session";
+  $("#state").textContent=now()-lastResponse>9?"Reconnecting…":statusText;
   setTimeout(poll,port&&!pending?2200:1300);
 }
 </script></body></html>`

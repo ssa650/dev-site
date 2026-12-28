@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {request} from "node:http";
+import {runInNewContext} from "node:vm";
 import {generateKeyPairSync, sign} from "node:crypto";
 
 // Exercise the built Next.js HTTP boundary. No deployment credentials needed.
@@ -43,4 +44,40 @@ test("Reject unsigned, wrong-key and cross-origin requests without returning dat
       assert.equal(r.body,"");
     }
   }
+});
+
+test("A new session prefers fresh data, but a manual view stays selected", {skip:!port},async ()=>{
+  const {body}=await call();
+  const start=body.indexOf("let selecting=");
+  const end=body.indexOf("function lock()",start);
+  assert.ok(start>0 && end>start);
+  const session=()=>runInNewContext(body.slice(start,end)+`
+    ({receive:selectSnapshot,current:()=>view,label:()=>statusText,
+      choose:name=>{selecting=false;view=name}})`,{view:"",now:()=>100});
+  const frame=(study,data)=>({study,studies:["A","B","C"],data});
+  const done=frame("A",{status:"finished",heartbeat:25});
+  const live=frame("C",{status:"running",heartbeat:99});
+  const picker=session();
+  assert.ok(picker.receive(done));
+  assert.equal(picker.current(),"B");
+  assert.equal(picker.receive(done),false);
+  assert.equal(picker.receive(frame("B",null)),false);
+  assert.equal(picker.current(),"C");
+  assert.ok(picker.receive(live));
+  picker.choose("A");
+  assert.equal(picker.receive(live),false);
+  assert.ok(picker.receive(done));
+  assert.equal(picker.current(),"A");
+  assert.match(picker.label(),/Finished/);
+  const offline=session();
+  offline.receive(done);
+  offline.receive(frame("B",{status:"running",heartbeat:20}));
+  offline.receive(frame("C",null));
+  assert.equal(offline.current(),"A");
+  assert.ok(offline.receive(done));
+  assert.match(offline.label(),/Finished/);
+  const empty=session();
+  for(const name of ["A","B","C","A"])empty.receive(frame(name,null));
+  assert.equal(empty.current(),"A");
+  assert.match(empty.label(),/unavailable/);
 });
