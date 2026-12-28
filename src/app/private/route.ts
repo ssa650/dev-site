@@ -1,6 +1,6 @@
 import { createPublicKey, randomBytes, verify } from "node:crypto"
 import { getCache } from "@vercel/functions"
-import { client, host } from "./keys"
+import { client, host, mobile } from "./keys"
 import { page } from "./shell"
 
 export const dynamic = "force-dynamic"
@@ -18,7 +18,8 @@ const headers = {
 }
 const empty = (status = 404) => new Response(null, { status, headers })
 const key = (value: string) => createPublicKey({ type: "spki", format: "der", key: Buffer.from(value, "base64") })
-const keys = { c: key(client), h: key(host) }
+const keys = { c: key(client), h: key(host), m: key(mobile), p: key(host) }
+const peer = { c: "h", h: "c", m: "p", p: "m" }
 
 function allowed(req: Request) {
   return req.headers.get("host") === "www.sharvini.dev" &&
@@ -49,16 +50,17 @@ export async function POST(req: Request) {
   const body = await req.text()
   if (body.length !== size) return empty()
   const [v, role, ts, data, signature, extra] = body.split(".", 6)
-  if (v !== "s1" || (role !== "c" && role !== "h") || extra !== undefined ||
+  const browser = role === "c" || role === "m"
+  if (v !== "s1" || (!browser && role !== "h" && role !== "p") || extra !== undefined ||
       !/^\d{10}$/.test(ts) || Math.abs(Date.now()/1000 - Number(ts)) > 25 ||
       !signature || !/^[\w+/]{86}==$/.test(signature) ||
-      (role === "c" && (size > 4096 || from !== origin || !data)) ||
-      (role === "h" && from !== null)) return empty()
-  if (!verify(null, Buffer.from(body.slice(0, -89)), keys[role], Buffer.from(signature, "base64"))) return empty()
+      (browser && (size > 4096 || from !== origin || !data)) ||
+      (!browser && from !== null)) return empty()
+  if (!verify(null, Buffer.from(body.slice(0, -1-signature.length)), keys[role], Buffer.from(signature, "base64"))) return empty()
   try {
     const cache = getCache({ namespace: "sharvini-private-v1" })
     if (data) await cache.set(role, body, { ttl: 30, name: "" })
-    const result = await cache.get(role === "c" ? "h" : "c")
+    const result = await cache.get(peer[role])
     if (typeof result !== "string") return empty(204)
     return new Response(result, { headers: { ...headers, "Content-Type": "application/octet-stream" } })
   } catch {
